@@ -79,6 +79,33 @@ export function longCopy({ file = 'i18n/locales/zh-TW.json', maxChars = 40, allo
   }
 }
 
+export interface ConversationalCopyOptions {
+  /** The zh-TW locale file to read. */
+  file?: string
+  /** Keys that speak on purpose (words the user would say themselves, an app whose voice is casual), each with a reason in the app's test. */
+  allowKeys?: string[]
+}
+
+// Sentence-final particles, and 了？ ("選錯了？"): how people talk, not how a settings screen reads.
+const SPOKEN = /了[？?]|[嗎吧呢啊喔哦囉啦耶唷呀欸]/
+
+/**
+ * zh-TW copy reads like a settings screen or a permission dialog, not speech: no sentence-final
+ * particles. Allowed keys that no longer speak, or are gone, are reported too, so the list only shrinks.
+ */
+export function conversationalCopy({ file = 'i18n/locales/zh-TW.json', allowKeys = [] }: ConversationalCopyOptions = {}): Findings {
+  const messages = messagesOf(JSON.parse(readFileSync(file, 'utf8'))).filter(([, value]) => typeof value === 'string')
+  if (messages.length === 0) throw new Error(`No messages in ${file}.`)
+  const spoken = new Map(messages.filter(([, value]) => SPOKEN.test(value as string)) as [string, string][])
+  return {
+    offenders: [
+      ...[...spoken].filter(([key]) => !allowKeys.includes(key)).map(([key, value]) => `${file}: ${key} "${value}"`),
+      ...allowKeys.filter(key => !spoken.has(key)).map(key => `allowKeys: ${key} (no spoken wording: remove it)`),
+    ],
+    fix: 'Write it the way a settings screen or a permission dialog says it, not the way people talk: 確定刪除？ rather than 要刪除嗎？, 初始狀態改為 rather than 新增時選錯了？改成, 尚無店家 rather than 還沒有店家，先新增一間吧. Copy that speaks on purpose goes in allowKeys with a reason; the nuxt-harness:ui skill has the rules.',
+  }
+}
+
 const PALETTE = 'white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose'
 const RAW_COLOUR = new RegExp(`(?<![\\w-])(?:[a-z0-9-]+:)*((?:bg|text|border|ring|divide|outline|from|via|to|fill|stroke|decoration|shadow)-(?:${PALETTE})(?:-\\d{2,3})?(?:/\\d+)?)(?![\\w/-])`, 'g')
 

@@ -90,7 +90,8 @@ Usually needed, in one short line:
   rather than 只有區域網路連得到, 僅顯示一次 rather than 只會顯示這一次，請現在複製; in English
   "Read-only", "Enable", "Shown only once". A conversational voice is the exception: words the
   user would say themselves (an example question to an AI), or an app whose `AGENTS.md` says it
-  speaks that way.
+  speaks that way. `conversationalCopy()` catches the sentence-final particles (嗎, 吧, 了？);
+  wording such as 不能修改 still needs a read.
 - Reuse the app's terms and shared strings (search the locale files for how the app already says
   it).
 - List what is supported, not what is not.

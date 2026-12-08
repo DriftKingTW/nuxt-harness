@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { agentsMap, ciBudget, commitScopes, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
+import { agentsMap, ciBudget, commitScopes, conversationalCopy, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
 
 function project(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'nuxt-harness-'))
@@ -39,6 +39,35 @@ describe('missingLocaleKeys', () => {
 
   it('refuses an empty key list rather than passing', () => {
     expect(() => missingLocaleKeys([])).toThrow('got no keys')
+  })
+})
+
+describe('conversationalCopy', () => {
+  const file = join(project({
+    'zh-TW.json': JSON.stringify({
+      status: { startAs: '新增時選錯了？改成', moveTo: '改為', confirm: '確定刪除？' },
+      reset: { confirm: '確定要還原成預設嗎？' },
+      empty: { shops: '還沒有店家，先新增一間吧', greeting: '今天也來一碗吧' },
+    }),
+  }), 'zh-TW.json')
+
+  it('lists messages that speak, with their text', () => {
+    expect(conversationalCopy({ file, allowKeys: ['empty.greeting'] }).offenders).toEqual([
+      `${file}: status.startAs "新增時選錯了？改成"`,
+      `${file}: reset.confirm "確定要還原成預設嗎？"`,
+      `${file}: empty.shops "還沒有店家，先新增一間吧"`,
+    ])
+  })
+
+  it('lists allowed keys that no longer speak, or are gone, so the list only shrinks', () => {
+    expect(conversationalCopy({ file, allowKeys: ['status.startAs', 'reset.confirm', 'empty.shops', 'empty.greeting', 'status.moveTo', 'gone'] }).offenders).toEqual([
+      'allowKeys: status.moveTo (no spoken wording: remove it)',
+      'allowKeys: gone (no spoken wording: remove it)',
+    ])
+  })
+
+  it('refuses a file without messages rather than passing', () => {
+    expect(() => conversationalCopy({ file: join(project({ 'zh-TW.json': '{}' }), 'zh-TW.json') })).toThrow('No messages')
   })
 })
 
