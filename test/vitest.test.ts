@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { agentsMap, ciBudget, commitScopes, conversationalCopy, fillerCopy, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
+import { agentsMap, ciBudget, commitScopes, conversationalCopy, ellipsisCopy, fillerCopy, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
 
 function project(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'nuxt-harness-'))
@@ -68,6 +68,27 @@ describe('conversationalCopy', () => {
 
   it('refuses a file without messages rather than passing', () => {
     expect(() => conversationalCopy({ file: join(project({ 'zh-TW.json': '{}' }), 'zh-TW.json') })).toThrow('No messages')
+  })
+})
+
+describe('ellipsisCopy', () => {
+  const file = join(project({
+    'zh-TW.json': JSON.stringify({
+      merge: { start: '合併…', more: 'More...' },
+      loading: '載入中…', uploading: '上傳中 {done}/{total}…', locating: '正在取得位置…',
+      search: '搜尋車名、型號、品牌…', places: '活動, 機場…', plain: '合併',
+    }),
+  }), 'zh-TW.json')
+
+  it('lists labels ending in an ellipsis that are not progress or a list', () => {
+    expect(ellipsisCopy({ file }).offenders).toEqual([`${file}: merge.start "合併…"`, `${file}: merge.more "More..."`])
+  })
+
+  it('lists allowed keys that no longer end in an ellipsis, or are gone', () => {
+    expect(ellipsisCopy({ file, allowKeys: ['merge.start', 'merge.more', 'plain', 'gone'] }).offenders).toEqual([
+      'allowKeys: plain (no ellipsis: remove it)',
+      'allowKeys: gone (no ellipsis: remove it)',
+    ])
   })
 })
 

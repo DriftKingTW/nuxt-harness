@@ -48,7 +48,8 @@ should this become a shared guardrail? (See "Add a guardrail".)
      `expectClean(conversationalCopy({ allowKeys: [...] }))` keeps zh-TW copy in app terms rather
      than speech; keys that speak on purpose (the app's `AGENTS.md` says its voice is casual) go in
      `allowKeys` with a reason, the rest get reworded. `expectClean(fillerCopy({ allowKeys: [...] }))`
-     does the same for English filler (please, successfully, click here).
+     does the same for English filler (please, successfully, click here), and
+     `expectClean(ellipsisCopy({ allowKeys: [...] }))` for labels ending in … (合併…).
    - `.github/workflows/ci.yml`: follow the README's "CI budget" example: drafts skipped, no run on
      push to main, `nuxt-harness require-local-e2e` instead of `yarn e2e` unless asked for. Record
      the change in an ADR.

@@ -115,4 +115,4 @@ Usually needed, in one short line:
   placeholder such as 搜尋車名、型號、品牌…).
 - Not on buttons. A button that opens another step before anything happens says what that step
   is (選擇合併對象, 比對合併), and the button that does it says the action (合併). The desktop
-  convention of "Merge…" reads as cut-off text on the web.
+  convention of "Merge…" reads as cut-off text on the web. `ellipsisCopy()` catches it in zh-TW.
