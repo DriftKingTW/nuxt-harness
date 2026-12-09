@@ -79,6 +79,66 @@ export function longCopy({ file = 'i18n/locales/zh-TW.json', maxChars = 40, allo
   }
 }
 
+export interface CopyWordingOptions {
+  /** The locale file to read. */
+  file?: string
+  /** Keys that use the wording on purpose, each with a reason in the app's test. */
+  allowKeys?: string[]
+}
+
+function wordingFindings(file: string, allowKeys: string[], matches: (value: string) => boolean, what: string, fix: string): Findings {
+  const messages = messagesOf(JSON.parse(readFileSync(file, 'utf8'))).filter(([, value]) => typeof value === 'string')
+  if (messages.length === 0) throw new Error(`No messages in ${file}.`)
+  const found = new Map(messages.filter(([, value]) => matches(value as string)) as [string, string][])
+  return {
+    offenders: [
+      ...[...found].filter(([key]) => !allowKeys.includes(key)).map(([key, value]) => `${file}: ${key} "${value}"`),
+      ...allowKeys.filter(key => !found.has(key)).map(key => `allowKeys: ${key} (no ${what}: remove it)`),
+    ],
+    fix,
+  }
+}
+
+// Sentence-final particles, and 了？ ("選錯了？"): how people talk, not how a settings screen reads.
+const SPOKEN = /了[？?]|[嗎吧呢啊喔哦囉啦耶唷呀欸]/
+
+/**
+ * zh-TW copy reads like a settings screen or a permission dialog, not speech: no sentence-final
+ * particles. Allowed keys that no longer speak, or are gone, are reported too, so the list only shrinks.
+ */
+export function conversationalCopy({ file = 'i18n/locales/zh-TW.json', allowKeys = [] }: CopyWordingOptions = {}): Findings {
+  return wordingFindings(file, allowKeys, value => SPOKEN.test(value), 'spoken wording',
+    'Write it the way a settings screen or a permission dialog says it, not the way people talk: 確定刪除？ rather than 要刪除嗎？, 初始狀態改為 rather than 新增時選錯了？改成, 尚無店家 rather than 還沒有店家，先新增一間吧. Copy that speaks on purpose goes in allowKeys with a reason; the nuxt-harness:ui skill has the rules.')
+}
+
+// Words that pad English UI copy or talk down to the user (Microsoft and Vale Microcopy style guides).
+const FILLER = /\b(?:please|successfully|click here|simply|easily)\b/i
+
+/**
+ * English copy has no filler: no "please", "successfully", "click here", "simply" or "easily".
+ * Allowed keys that no longer have it, or are gone, are reported too, so the list only shrinks.
+ */
+export function fillerCopy({ file = 'i18n/locales/en.json', allowKeys = [] }: CopyWordingOptions = {}): Findings {
+  return wordingFindings(file, allowKeys, value => FILLER.test(value), 'filler',
+    'Cut the filler: "Saved" rather than "Saved successfully", "Enter a name" rather than "Please enter a name", a link on what it opens rather than "click here"; "simply" and "easily" go. A key that needs the word goes in allowKeys with a reason; the nuxt-harness:ui skill has the rules.')
+}
+
+// Ends in an ellipsis, but is not something in progress (載入中…, 上傳中 {done}/{total}…, 正在取得位置…)
+// or a list that goes on (搜尋車名、型號、品牌…): a button label in the desktop "Merge…" style.
+const ENDS_IN_ELLIPSIS = /(?:…|\.\.\.)$/
+const IN_PROGRESS = /中[^…]*(?:…|\.\.\.)$|^正在/
+const OPEN_LIST = /[、，,]/
+
+/**
+ * zh-TW copy ends in … only for something in progress or a list that goes on, not on a label that
+ * opens another step ("合併…"): that reads as cut-off text on the web. Allowed keys that no longer
+ * end so, or are gone, are reported too, so the list only shrinks.
+ */
+export function ellipsisCopy({ file = 'i18n/locales/zh-TW.json', allowKeys = [] }: CopyWordingOptions = {}): Findings {
+  return wordingFindings(file, allowKeys, value => ENDS_IN_ELLIPSIS.test(value) && !IN_PROGRESS.test(value) && !OPEN_LIST.test(value), 'ellipsis',
+    'A label that opens another step says what that step is (選擇合併對象, 比對合併) rather than ending in …; the button that does it says the action (合併). Keep … for something in progress (載入中…) and a list that goes on (搜尋車名、型號、品牌…). A key that needs it goes in allowKeys with a reason; the nuxt-harness:ui skill has the rules.')
+}
+
 const PALETTE = 'white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose'
 const RAW_COLOUR = new RegExp(`(?<![\\w-])(?:[a-z0-9-]+:)*((?:bg|text|border|ring|divide|outline|from|via|to|fill|stroke|decoration|shadow)-(?:${PALETTE})(?:-\\d{2,3})?(?:/\\d+)?)(?![\\w/-])`, 'g')
 

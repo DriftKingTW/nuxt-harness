@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { agentsMap, ciBudget, commitScopes, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
+import { agentsMap, ciBudget, commitScopes, conversationalCopy, ellipsisCopy, fillerCopy, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
 
 function project(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'nuxt-harness-'))
@@ -39,6 +39,80 @@ describe('missingLocaleKeys', () => {
 
   it('refuses an empty key list rather than passing', () => {
     expect(() => missingLocaleKeys([])).toThrow('got no keys')
+  })
+})
+
+describe('conversationalCopy', () => {
+  const file = join(project({
+    'zh-TW.json': JSON.stringify({
+      status: { startAs: '新增時選錯了？改成', moveTo: '改為', confirm: '確定刪除？' },
+      reset: { confirm: '確定要還原成預設嗎？' },
+      empty: { shops: '還沒有店家，先新增一間吧', greeting: '今天也來一碗吧' },
+    }),
+  }), 'zh-TW.json')
+
+  it('lists messages that speak, with their text', () => {
+    expect(conversationalCopy({ file, allowKeys: ['empty.greeting'] }).offenders).toEqual([
+      `${file}: status.startAs "新增時選錯了？改成"`,
+      `${file}: reset.confirm "確定要還原成預設嗎？"`,
+      `${file}: empty.shops "還沒有店家，先新增一間吧"`,
+    ])
+  })
+
+  it('lists allowed keys that no longer speak, or are gone, so the list only shrinks', () => {
+    expect(conversationalCopy({ file, allowKeys: ['status.startAs', 'reset.confirm', 'empty.shops', 'empty.greeting', 'status.moveTo', 'gone'] }).offenders).toEqual([
+      'allowKeys: status.moveTo (no spoken wording: remove it)',
+      'allowKeys: gone (no spoken wording: remove it)',
+    ])
+  })
+
+  it('refuses a file without messages rather than passing', () => {
+    expect(() => conversationalCopy({ file: join(project({ 'zh-TW.json': '{}' }), 'zh-TW.json') })).toThrow('No messages')
+  })
+})
+
+describe('ellipsisCopy', () => {
+  const file = join(project({
+    'zh-TW.json': JSON.stringify({
+      merge: { start: '合併…', more: 'More...' },
+      loading: '載入中…', uploading: '上傳中 {done}/{total}…', locating: '正在取得位置…',
+      search: '搜尋車名、型號、品牌…', places: '活動, 機場…', plain: '合併',
+    }),
+  }), 'zh-TW.json')
+
+  it('lists labels ending in an ellipsis that are not progress or a list', () => {
+    expect(ellipsisCopy({ file }).offenders).toEqual([`${file}: merge.start "合併…"`, `${file}: merge.more "More..."`])
+  })
+
+  it('lists allowed keys that no longer end in an ellipsis, or are gone', () => {
+    expect(ellipsisCopy({ file, allowKeys: ['merge.start', 'merge.more', 'plain', 'gone'] }).offenders).toEqual([
+      'allowKeys: plain (no ellipsis: remove it)',
+      'allowKeys: gone (no ellipsis: remove it)',
+    ])
+  })
+})
+
+describe('fillerCopy', () => {
+  const file = join(project({
+    'en.json': JSON.stringify({
+      saved: 'Saved successfully', name: 'Please enter a name', help: 'Click here for help',
+      ok: 'Saved', pleased: 'Pleased', simple: 'Simply drag it',
+    }),
+  }), 'en.json')
+
+  it('lists messages with filler words, whole words only', () => {
+    expect(fillerCopy({ file, allowKeys: ['simple'] }).offenders).toEqual([
+      `${file}: saved "Saved successfully"`,
+      `${file}: name "Please enter a name"`,
+      `${file}: help "Click here for help"`,
+    ])
+  })
+
+  it('lists allowed keys without filler, or gone', () => {
+    expect(fillerCopy({ file, allowKeys: ['saved', 'name', 'help', 'simple', 'ok', 'gone'] }).offenders).toEqual([
+      'allowKeys: ok (no filler: remove it)',
+      'allowKeys: gone (no filler: remove it)',
+    ])
   })
 })
 
