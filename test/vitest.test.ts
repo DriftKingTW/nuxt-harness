@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { agentsMap, ciBudget, commitScopes, conversationalCopy, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
+import { agentsMap, ciBudget, commitScopes, conversationalCopy, fillerCopy, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
 
 function project(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'nuxt-harness-'))
@@ -68,6 +68,30 @@ describe('conversationalCopy', () => {
 
   it('refuses a file without messages rather than passing', () => {
     expect(() => conversationalCopy({ file: join(project({ 'zh-TW.json': '{}' }), 'zh-TW.json') })).toThrow('No messages')
+  })
+})
+
+describe('fillerCopy', () => {
+  const file = join(project({
+    'en.json': JSON.stringify({
+      saved: 'Saved successfully', name: 'Please enter a name', help: 'Click here for help',
+      ok: 'Saved', pleased: 'Pleased', simple: 'Simply drag it',
+    }),
+  }), 'en.json')
+
+  it('lists messages with filler words, whole words only', () => {
+    expect(fillerCopy({ file, allowKeys: ['simple'] }).offenders).toEqual([
+      `${file}: saved "Saved successfully"`,
+      `${file}: name "Please enter a name"`,
+      `${file}: help "Click here for help"`,
+    ])
+  })
+
+  it('lists allowed keys without filler, or gone', () => {
+    expect(fillerCopy({ file, allowKeys: ['saved', 'name', 'help', 'simple', 'ok', 'gone'] }).offenders).toEqual([
+      'allowKeys: ok (no filler: remove it)',
+      'allowKeys: gone (no filler: remove it)',
+    ])
   })
 })
 

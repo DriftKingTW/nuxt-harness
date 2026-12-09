@@ -95,4 +95,24 @@ Usually needed, in one short line:
 - Reuse the app's terms and shared strings (search the locale files for how the app already says
   it).
 - List what is supported, not what is not.
-- Errors: one line that says what to do.
+- No filler. In English, no "please", "successfully", "click here", "simply" or "easily": "Saved",
+  "Enter a name", a link on what it opens. In zh-TW, no 成功 on a result the screen already shows
+  (已儲存, not 儲存成功！), no exclamation marks, and 請 only where an action is required.
+  `fillerCopy()` catches the English words.
+
+### Errors and confirmations
+
+- An error says what happened and what to do next, in one line: 無法連線到伺服器，請稍後再試;
+  "Can't reach the server. Try again later." Say 抱歉 / "Sorry" only when the app itself failed,
+  never for the user's input. Prefer 無法… to …失敗, and don't blame the user (不正確 rather than
+  你輸入錯了).
+- A confirmation names what is lost, not only the action: 刪除後照片與付款紀錄一併移除，無法復原
+  under 確定刪除？, not 確定要刪除嗎？ alone. A button says the action (刪除), not 確定 or OK.
+
+### Ellipsis (…)
+
+- Use … for something in progress (載入中…, 上傳中 3/10…) and for a list that goes on (a
+  placeholder such as 搜尋車名、型號、品牌…).
+- Not on buttons. A button that opens another step before anything happens says what that step
+  is (選擇合併對象, 比對合併), and the button that does it says the action (合併). The desktop
+  convention of "Merge…" reads as cut-off text on the web.
