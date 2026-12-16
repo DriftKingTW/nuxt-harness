@@ -6,8 +6,8 @@ description: Adopt, upgrade or extend @driftkingtw/nuxt-harness in a Nuxt app (s
 # nuxt-harness
 
 `@driftkingtw/nuxt-harness` (repo `DriftKingTW/nuxt-harness`) holds the guardrails that two or more
-of the owner's Nuxt apps use. This plugin adds hooks (lint on edit; PRs open as drafts; no `gh pr ready`
-without a passing local e2e run on the PR head; workflow-mode reminders) and this guide. The plugin
+of the owner's Nuxt apps use. This plugin adds hooks (lint on edit; no `gh pr create`
+without a passing local e2e run on the pushed head; workflow-mode reminders) and this guide. The plugin
 follows the repo's main branch, while an app pins a release tag: for the API, read the installed
 version's `node_modules/@driftkingtw/nuxt-harness/README.md`, not memory. The `ui` skill has the
 rules for designing screens and UI copy. Also ask, when a mistake or idea comes up in any app:
@@ -61,8 +61,8 @@ should this become a shared guardrail? (See "Add a guardrail".)
    `.claude/settings.json` (tracked, so every worktree has it), e.g. `"HARNESS_MODES": "preview"`:
    - `preview`: UI changes go on a preview with a copy of the real data, and wait for their OK,
      before the PR. Safer, slower.
-   - `fast-dev`: the agent marks its draft PR ready once local checks and e2e pass, and merges and
-     deploys on green CI without asking. Faster, riskier. Without it, PRs stay drafts for the owner.
+   - `fast-dev`: the agent merges its PR and deploys on green CI without asking. Faster, riskier.
+     Without it, the PR waits for the owner to merge it.
    - `worktree`: the main checkout stays on main for deploys; every change happens in a linked
      worktree (below). Edits, commits and branch switches in the main checkout are blocked.
    The plugin reminds them after every `gh pr create` which modes are on, so they can turn one off.
@@ -72,18 +72,18 @@ should this become a shared guardrail? (See "Add a guardrail".)
 
 ## Finish a pull request
 
-PRs open as drafts (`gh pr create --draft`); CI skips drafts. When the work is done:
+Open the PR when the work is done, not before: opening it starts CI.
 
 1. Commit everything and push.
 2. `yarn check`, then `yarn nuxt-harness e2e`: the whole suite on the pushed HEAD, which sets the
    commit status `e2e (local)`. It refuses uncommitted changes and unpushed commits, and waits
    while another worktree of the repo runs e2e. Never set the status any other way.
-3. fast-dev: `gh pr ready`, wait for CI, merge. Otherwise: report, and leave the PR as a draft for
-   the owner.
+3. `gh pr create`, ready for review (no `--draft`). fast-dev: wait for CI, then merge. Otherwise:
+   report, and leave the merge to the owner.
 
-Pushing again after `gh pr ready` reruns CI, which fails at `require-local-e2e` until step 2 has run
-for the new head (then `gh run rerun <id> --failed`). To keep changing things, `gh pr ready --undo`
-first. Docs-only PRs need no e2e run.
+Pushing to an open PR reruns CI, which fails at `require-local-e2e` until step 2 has run
+for the new head (then `gh run rerun <id> --failed`). For more than a small fix, `gh pr ready --undo`
+first (CI skips drafts), and `gh pr ready` after step 2. Docs-only PRs need no e2e run.
 
 ## Work in a worktree (worktree mode)
 
