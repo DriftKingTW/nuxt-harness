@@ -133,7 +133,25 @@ describe('e2e-gate', () => {
   it('leaves other commands alone', () => {
     const { root, env } = modernRepo({})
     expect(run('e2e-gate.mjs', prReady(root, 'gh pr ready --undo'), env)).toBe('')
-    expect(run('e2e-gate.mjs', prReady(root, 'gh pr create --draft --fill'), env)).toBe('')
+    for (const command of ['gh pr create --draft --fill', 'gh pr create -d --fill', 'gh pr create --help', 'gh pr create --dry-run', 'git commit -m "gh pr create"'])
+      expect(run('e2e-gate.mjs', prReady(root, command), env)).toBe('')
+  })
+
+  it('lets a PR open once the branch head has a passing local e2e status', () => {
+    const create = (path: string, statuses: object[], command = 'gh pr create --fill') => {
+      const { root, commit, env } = modernRepo({ statuses })
+      execFileSync('git', ['-C', root, 'update-ref', 'refs/remotes/origin/main', 'HEAD'])
+      commit(path)
+      return run('e2e-gate.mjs', prReady(root, command), env)
+    }
+    const e2e = (state: string) => [{ context: 'other', state: 'success' }, { context: 'e2e (local)', state }]
+    expect(create('app/a.vue', e2e('success'))).toBe('')
+    expect(create('app/a.vue', e2e('failure'))).toContain('(failure)')
+    expect(create('app/a.vue', [])).toContain('then open the PR')
+    expect(create('docs/a.md', [])).toBe('')
+    expect(create('app/a.vue', [], 'gh pr create --title x \\\n  --draft')).toBe('')
+    expect(create('app/a.vue', [], 'gh pr create --fill; ls -d .')).toContain('"deny"')
+    expect(create('app/a.vue', [], 'gh pr create --title "about --draft" --fill')).toContain('"deny"')
   })
 
   it('stops commit statuses written by hand', () => {
@@ -143,25 +161,6 @@ describe('e2e-gate', () => {
       'gh api "repos/{owner}/{repo}/statuses/$(git rev-parse HEAD)" -f state=success',
     ]) expect(run('e2e-gate.mjs', prReady(root, command))).toContain('"deny"')
     expect(run('e2e-gate.mjs', prReady(root, 'gh api repos/me/app/commits/abc123/status'))).toBe('')
-  })
-})
-
-describe('draft-pr', () => {
-  const create = (cwd: string, command: string) => ({ hook_event_name: 'PreToolUse', cwd, tool_name: 'Bash', tool_input: { command } })
-
-  it('stops a PR that is not a draft, saying who marks it ready', () => {
-    const { root } = repo()
-    const out = JSON.parse(run('draft-pr.mjs', create(root, 'gh pr create --fill')))
-    expect(out.hookSpecificOutput.permissionDecision).toBe('deny')
-    expect(out.hookSpecificOutput.permissionDecisionReason).toContain('tell the owner')
-    write(root, '.claude/settings.json', JSON.stringify({ env: { HARNESS_MODES: 'fast-dev' } }))
-    expect(run('draft-pr.mjs', create(root, `cd ${root} && gh pr create --title x --body-file -`))).toContain('mark it ready with `gh pr ready`')
-  })
-
-  it('lets drafts, help and mentions through', () => {
-    const { root } = repo()
-    for (const command of ['gh pr create --draft --fill', 'gh pr create -d --fill', 'gh pr create --help', 'git commit -m "gh pr create"', 'gh pr ready'])
-      expect(run('draft-pr.mjs', create(root, command))).toBe('')
   })
 })
 

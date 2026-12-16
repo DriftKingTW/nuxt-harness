@@ -17,7 +17,7 @@ A personal toolkit, shared in case it is useful. No support is offered.
 | `nuxt-harness check-adrs` | Validates `docs/decisions` (MADR-lite ADRs indexed in `README.md`) and that every dependency in `package.json` is named in one |
 | `nuxt-harness e2e` | Runs the app's `e2e` script for the pushed, clean HEAD (one run at a time per repository, since worktrees share a local database) and sets the commit status `e2e (local)` to the result. Takes no arguments: a filtered run must not mark a commit as passed |
 | `nuxt-harness require-local-e2e --sha <commit>` | For CI: fails unless the commit has a passing `e2e (local)` status, and says how to get one |
-| Claude Code plugin `nuxt-harness` | Hooks: ESLint `--fix` on each edited file; `gh pr create` only as a draft; no `gh pr ready` until the PR head has a passing `e2e (local)` status (docs-only PRs excepted; apps on a package without `nuxt-harness e2e` get the older check against the last local `yarn e2e`); no commit statuses written by hand; edits to tracked files in the main checkout in worktree mode; workflow modes (below). The `harness` skill: adopt, upgrade, add a guardrail, with an `AGENTS.md` template. The `ui` skill: screens explain themselves with layout, components and icons; text is the last resort, in standard app terms; layouts fit the space a component opens in |
+| Claude Code plugin `nuxt-harness` | Hooks: ESLint `--fix` on each edited file; no `gh pr create` (or `gh pr ready` for a draft) until the pushed head has a passing `e2e (local)` status (docs-only PRs excepted; apps on a package without `nuxt-harness e2e` get the older check against the last local `yarn e2e`); no commit statuses written by hand; edits to tracked files in the main checkout in worktree mode; workflow modes (below). The `harness` skill: adopt, upgrade, add a guardrail, with an `AGENTS.md` template. The `ui` skill: screens explain themselves with layout, components and icons; text is the last resort, in standard app terms; layouts fit the space a component opens in |
 
 ## Install
 
@@ -106,7 +106,7 @@ worktree has them:
 ```
 
 - `preview`: show UI changes on a preview with a copy of the real data, and wait for the owner's OK, before opening the PR.
-- `fast-dev`: once `yarn check` and `yarn nuxt-harness e2e` pass, mark the draft PR ready, merge it when CI is green, and deploy, without asking first. Without it, PRs stay drafts until the owner marks them ready.
+- `fast-dev`: once `yarn check` and `yarn nuxt-harness e2e` pass, open the PR, merge it when CI is green, and deploy, without asking first. Without it, the PR waits for the owner to merge it.
 - `worktree`: the main checkout stays on main for deploys, and every change happens in a linked
   worktree. The plugin blocks edits to files git tracks in the main checkout; pair it with a Bash
   guard that blocks commits and branch switches there.
@@ -119,12 +119,13 @@ owner which modes are on, since they change the pace of work.
 Private repositories spend the account's monthly GitHub Actions minutes, so CI runs only what tells
 something new:
 
-- **Drafts**: pull requests open as drafts (the plugin insists) and CI skips them, so pushes while
-  the work still changes cost nothing. `gh pr ready` starts CI.
+- **PRs open when the work is done**: push the branch, pass `yarn check` and `yarn nuxt-harness e2e`,
+  then open the PR, which starts CI (the plugin insists on the e2e part). Pushes before that cost
+  nothing. CI skips drafts, for a PR opened early on purpose.
 - **No repeat on main**: a pull request's checkout is already the merge with main.
 - **e2e runs locally**: `yarn nuxt-harness e2e` on the pushed branch sets the commit status
   `e2e (local)`, and CI checks it instead of running the suite. To run e2e in CI anyway (no local
-  run possible), add the label `ci:e2e` while the PR is a draft, or start the workflow by hand with
+  run possible), open the PR as a draft, add the label `ci:e2e` and mark it ready, or start the workflow by hand with
   `e2e: true`.
 - Skipping steps by changed paths (docs-only and so on) is up to each app.
 
@@ -167,10 +168,10 @@ jobs:
         run: yarn e2e
 ```
 
-The flow for an agent: open a draft, push, `yarn check`, `yarn nuxt-harness e2e`, then
-`gh pr ready` (fast-dev) or tell the owner. A push after `gh pr ready` runs CI again, and
+The flow for an agent: push the branch, `yarn check`, `yarn nuxt-harness e2e`, `gh pr create`, then
+merge on green CI (fast-dev) or tell the owner. A push to an open PR runs CI again, and
 `require-local-e2e` fails until `yarn nuxt-harness e2e` has run for the new head; re-run the job
-then. While still changing things, `gh pr ready --undo` turns the PR back into a draft.
+then. For more than a small fix, `gh pr ready --undo` first turns the PR into a draft, which CI skips.
 
 ## Not here (yet)
 
