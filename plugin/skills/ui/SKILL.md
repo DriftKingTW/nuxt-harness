@@ -22,6 +22,19 @@ Try these first, in order:
 4. **Details on demand**: rules and edge cases go behind a disclosure the user opens, not on the
    screen by default.
 
+### Form controls
+
+Native controls (`checkbox`, `radio`, `select`, `date`) keep the browser's behaviour, but not its
+default look, which differs per browser and ignores the app's tokens. Style them from the app's
+colour and radius tokens, or wrap them in an app component, keeping the native `<input>` inside so
+labels, the keyboard and forms still work:
+
+- **Tasks** (to-dos, plan or checklist items): a round check (`appearance-none rounded-full` and an
+  SVG check mark shown on `:checked`), the way task apps draw them; done items get a muted check
+  so open ones stand out.
+- **Multi-select** (filters, tags, areas): square checkboxes, which say "pick several".
+- **One of several**: radios or a segmented control.
+
 Use the simplest component that carries the meaning. Don't add a component, animation or
 illustration only to avoid a word: a plain label is fine.
 
