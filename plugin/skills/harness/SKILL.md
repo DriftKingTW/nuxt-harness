@@ -50,6 +50,8 @@ should this become a shared guardrail? (See "Add a guardrail".)
      `allowKeys` with a reason, the rest get reworded. `expectClean(fillerCopy({ allowKeys: [...] }))`
      does the same for English filler (please, successfully, click here), and
      `expectClean(ellipsisCopy({ allowKeys: [...] }))` for labels ending in … (合併…).
+     `expectClean(unmarkedHeadings({ allowKeys: [...] }))` once headings use `break-phrases`
+     (ui-styles): long zh-TW headings mark their breaks with U+200B.
    - `.github/workflows/ci.yml`: follow the README's "CI budget" example: drafts skipped, no run on
      push to main, `nuxt-harness require-local-e2e` instead of `yarn e2e` unless asked for. Record
      the change in an ADR.
