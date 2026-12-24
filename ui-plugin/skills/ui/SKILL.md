@@ -16,24 +16,20 @@ Try these first, in order:
 2. **Components and states**: a chip or badge for a status or count, an empty state (an icon, one
    line, and the action that fills the space), a disabled control, a progress bar, a preview of
    the result, a confirmation on the destructive action.
-3. **Icons**: the app's own icon component (`AppIcon` in the Nuxt apps, which use no icon
-   library); draw a new one there when none fits. A universal action (search, close, edit, delete) can be icon-only with an `aria-label`; others get
-   an icon and a short label.
+3. **Icons**: from the app's own icon set, drawn in one style; add one there when none fits. A
+   universal action (search, close, edit, delete) can be icon-only with an `aria-label`; others
+   get an icon and a short label.
 4. **Details on demand**: rules and edge cases go behind a disclosure the user opens, not on the
    screen by default.
 
 ### Form controls
 
 Native controls (`checkbox`, `radio`, `select`, `date`) keep the browser's behaviour, but not its
-default look, which differs per browser and ignores the app's tokens. Style them from the app's
-colour and radius tokens, or wrap them in an app component, keeping the native `<input>` inside so
-labels, the keyboard and forms still work:
-
-- **Tasks** (to-dos, plan or checklist items): a round check (`appearance-none rounded-full` and an
-  SVG check mark shown on `:checked`), the way task apps draw them; done items get a muted check
-  so open ones stand out.
-- **Multi-select** (filters, tags, areas): square checkboxes, which say "pick several".
-- **One of several**: radios or a segmented control.
+default look, which differs per browser and ignores the app's design. Give them the same design as
+the app's other controls: the same radius tokens, colours, sizes, focus ring and states (checked,
+disabled, done), or wrap them in an app component, keeping the native `<input>` inside so labels,
+the keyboard and forms still work. Pick the control by its meaning: checkboxes to pick several,
+radios or a segmented control for one of several.
 
 Use the simplest component that carries the meaning. Don't add a component, animation or
 illustration only to avoid a word: a plain label is fine.
@@ -68,14 +64,14 @@ a list of things that are all fine) behind a disclosure that shows its count.
 - A row of choices or tabs ends evenly: two or three equal columns, not one option alone on a
   second row. In a tab bar shared equally, a label that does not fit widens its own tab rather
   than breaking onto two lines, and a sliding highlight follows the measured tab.
-- Something a phone cannot use (desktop-only setup steps) is hidden there, with one line saying
-  where to do it; what the phone can still do (delete a lost device's token) stays.
+- Something a phone cannot use is hidden there, with one line saying where to do it; what the
+  phone can still do stays.
 - A page that becomes one long column on a phone gets a sticky row of links to its sections
   (`scroll-margin` on the sections so the row does not cover their headings).
 - Before showing a change (the preview or the PR), look at the screen at phone width (360px) and
-  in every place it opens, in every locale, with its longest real value (`2026年11月15日`, a long
-  name, a large amount). An e2e spec at phone width keeps it so (in apps on nuxt-harness,
-  `layoutOverflow(page)` finds controls sticking out of their card; check the page's own width
+  in every place it opens, in every locale, with its longest real value (a long date in each
+  language, a long name, a large amount). An e2e spec at phone width keeps it so (in apps on
+  nuxt-harness, `layoutOverflow(page)` finds controls sticking out of their card; check the page's own width
   too); none of it sees text that wraps badly, so look.
 
 ## 3. Look balanced, not only equal in numbers
@@ -116,13 +112,13 @@ another's characters in the wrong shape.
   for tabs and buttons), not only in the default one. An e2e at phone width that loops over the
   locales keeps it so.
 - **Headings break between words or phrases.** No line ends with a lone word or one or two CJK
-  characters, and nothing splits a number from what it counts (178 件, 2025 年) or a term the app
-  uses as one word. Headings get `text-wrap: balance`, set once in the base CSS, so two lines come
+  characters, and nothing splits a number from its unit or counter word, or a term the app uses
+  as one word. Headings get `text-wrap: balance`, set once in the base CSS, so two lines come
   out even. In zh-TW, ja and ko headings, `word-break: keep-all` (Tailwind `break-keep`) breaks
   only at spaces and punctuation: write the heading with a space or punctuation where it may
   break, or shorten it. Korean body text also wraps between words with `keep-all`.
 - **Short labels never wrap**: a button, a tab, a chip, a link in a row (`whitespace-nowrap`), so a
-  two-character button such as 打包 never splits into 打 / 包. When it does not fit, change the
+  two-character CJK label never ends up one character per line. When it does not fit, change the
   layout or the word, not the break.
 - Fix one language's break in that language's message or with a `:lang()` rule, never with a
   `<br>` or a non-breaking space in shared markup: a break placed for zh-TW lands in the wrong
@@ -195,8 +191,8 @@ Usually needed, in one short line:
 - At most one hint per section, one line, 40 characters at most in the default language. In apps
   on `@driftkingtw/nuxt-harness`, `longCopy()` from its `vitest` entry enforces the length.
 - Write in the terms apps use, the way a settings screen or a permission dialog says it, not the
-  way people talk: in zh-TW 唯讀 rather than 不能修改, 啟用 rather than 打開…的開關, 僅限區域網路
-  rather than 只有區域網路連得到, 僅顯示一次 rather than 只會顯示這一次，請現在複製; in English
+  way people talk: in zh-TW 唯讀 rather than 不能修改, 啟用 rather than 打開…的開關, 僅顯示一次
+  rather than 只會顯示這一次; in English
   "Read-only", "Enable", "Shown only once". A conversational voice is the exception: words the
   user would say themselves (an example question to an AI), or an app whose `AGENTS.md` says it
   speaks that way. `conversationalCopy()` catches the sentence-final particles (嗎, 吧, 了？);
@@ -204,9 +200,8 @@ Usually needed, in one short line:
 - Reuse the app's terms and shared strings (search the locale files for how the app already says
   it).
 - List what is supported, not what is not.
-- One name per action: two controls on one screen never share a label (a settings tab and the
-  action button both called Export), and actions that share an icon get labels that tell them
-  apart (Export design, Download STL).
+- One name per action: two controls on one screen never share a label, and actions that share an
+  icon get labels that tell them apart.
 - No filler. In English, no "please", "successfully", "click here", "simply" or "easily": "Saved",
   "Enter a name", a link on what it opens. In zh-TW, no 成功 on a result the screen already shows
   (已儲存, not 儲存成功！), no exclamation marks, and 請 only where an action is required.
@@ -218,13 +213,14 @@ Usually needed, in one short line:
   "Can't reach the server. Try again later." Say 抱歉 / "Sorry" only when the app itself failed,
   never for the user's input. Prefer 無法… to …失敗, and don't blame the user (不正確 rather than
   你輸入錯了).
-- A confirmation names what is lost, not only the action: 刪除後照片與付款紀錄一併移除，無法復原
+- A confirmation names what is lost, not only the action: 刪除後其中的 N 筆紀錄一併移除，無法復原
   under 確定刪除？, not 確定要刪除嗎？ alone. A button says the action (刪除), not 確定 or OK.
 
 ### Ellipsis (…)
 
 - Use … for something in progress (載入中…, 上傳中 3/10…) and for a list that goes on (a
-  placeholder such as 搜尋車名、型號、品牌…).
+  placeholder such as 搜尋名稱、分類、標籤…).
 - Not on buttons. A button that opens another step before anything happens says what that step
-  is (選擇合併對象, 比對合併), and the button that does it says the action (合併). The desktop
-  convention of "Merge…" reads as cut-off text on the web. `ellipsisCopy()` catches it in zh-TW.
+  is (選擇檔案, not 匯入…), and the button that does it says the action (匯入). The desktop
+  convention of "Import…" reads as cut-off text on the web. In apps on nuxt-harness,
+  `ellipsisCopy()` catches it in zh-TW.
