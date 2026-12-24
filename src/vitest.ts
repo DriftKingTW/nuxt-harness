@@ -139,6 +139,39 @@ export function ellipsisCopy({ file = 'i18n/locales/zh-TW.json', allowKeys = [] 
     'A label that opens another step says what that step is (選擇合併對象, 比對合併) rather than ending in …; the button that does it says the action (合併). Keep … for something in progress (載入中…) and a list that goes on (搜尋車名、型號、品牌…). A key that needs it goes in allowKeys with a reason; the nuxt-harness:ui skill has the rules.')
 }
 
+export interface UnmarkedHeadingsOptions {
+  /** The Chinese locale file to read. */
+  file?: string
+  /** Which keys are headings. */
+  keys?: RegExp
+  /** Most characters a heading may have without a mark: about one line on a phone. */
+  maxChars?: number
+  /** Keys that may go unmarked, each with a reason in the app's test. */
+  allowKeys?: string[]
+}
+
+/**
+ * Chinese headings with `break-phrases` (ui-styles) break only where the message marks it with
+ * U+200B. A long heading with no mark breaks where it overflows: the first line fills up and a
+ * word can split. Allowed keys that are marked or short again, or gone, are reported too, so the
+ * list only shrinks.
+ */
+export function unmarkedHeadings({ file = 'i18n/locales/zh-TW.json', keys = /(?:^|\.)(?:title|heading)$/, maxChars = 14, allowKeys = [] }: UnmarkedHeadingsOptions = {}): Findings {
+  const messages = messagesOf(JSON.parse(readFileSync(file, 'utf8'))).filter(([, value]) => typeof value === 'string')
+  if (messages.length === 0) throw new Error(`No messages in ${file}.`)
+  const found = new Map(messages
+    .filter(([key, value]) => keys.test(key) && !(value as string).includes('\u200B'))
+    .map(([key, value]) => [key, [...(value as string).replace(/\{[^}]*\}/g, '#')].length] as const)
+    .filter(([, chars]) => chars > maxChars))
+  return {
+    offenders: [
+      ...[...found].filter(([key]) => !allowKeys.includes(key)).map(([key, chars]) => `${file}: ${key} (${chars} characters, no break mark)`),
+      ...allowKeys.filter(key => !found.has(key)).map(key => `allowKeys: ${key} (marked, short or gone: remove it)`),
+    ],
+    fix: `Mark where each heading may break with U+200B between phrases (把所有收藏\\u200B整理在\\u200B同一個清單裡), in this locale's message only, or shorten it to ${maxChars} characters. The ui skill has the rules.`,
+  }
+}
+
 const PALETTE = 'white|black|slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose'
 const RAW_COLOUR = new RegExp(`(?<![\\w-])(?:[a-z0-9-]+:)*((?:bg|text|border|ring|divide|outline|from|via|to|fill|stroke|decoration|shadow)-(?:${PALETTE})(?:-\\d{2,3})?(?:/\\d+)?)(?![\\w/-])`, 'g')
 

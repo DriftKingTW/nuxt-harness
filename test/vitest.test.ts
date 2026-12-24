@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { agentsMap, ciBudget, commitScopes, conversationalCopy, ellipsisCopy, fillerCopy, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames } from '../src/vitest.js'
+import { agentsMap, ciBudget, commitScopes, conversationalCopy, ellipsisCopy, fillerCopy, localeKeyParity, longCopy, missingLocaleKeys, rawMotionValues, rawPaletteColours, rawRadiusValues, reducedMotionReset, transitionNames, unmarkedHeadings } from '../src/vitest.js'
 
 function project(files: Record<string, string>) {
   const root = mkdtempSync(join(tmpdir(), 'nuxt-harness-'))
@@ -137,6 +137,39 @@ describe('longCopy', () => {
 
   it('refuses a file without messages rather than passing', () => {
     expect(() => longCopy({ file: join(project({ 'en.json': '{}' }), 'en.json') })).toThrow('No messages')
+  })
+})
+
+describe('unmarkedHeadings', () => {
+  const file = join(project({
+    'zh-TW.json': JSON.stringify({
+      list: { title: '把所有收藏整理在同一個清單裡', heading: '把所有收藏\u200B整理在\u200B同一個清單裡', hint: '把所有收藏整理在同一個清單裡' },
+      short: { title: '收藏清單' },
+      count: { title: '共 {count} 件收藏，{amount} 元' },
+      allowed: { title: '這是一個刻意不標記的長標題文字' },
+    }),
+  }), 'zh-TW.json')
+
+  it('lists long headings without a mark, counting a placeholder as one character', () => {
+    expect(unmarkedHeadings({ file, maxChars: 10, allowKeys: ['allowed.title'] }).offenders).toEqual([
+      `${file}: list.title (14 characters, no break mark)`,
+      `${file}: count.title (11 characters, no break mark)`,
+    ])
+  })
+
+  it('reads only the keys it is given', () => {
+    expect(unmarkedHeadings({ file, maxChars: 10, keys: /\.hint$/ }).offenders).toEqual([`${file}: list.hint (14 characters, no break mark)`])
+  })
+
+  it('lists allowed keys that are marked, short or gone, so the list only shrinks', () => {
+    expect(unmarkedHeadings({ file, maxChars: 10, allowKeys: ['list.title', 'count.title', 'allowed.title', 'list.heading', 'gone'] }).offenders).toEqual([
+      'allowKeys: list.heading (marked, short or gone: remove it)',
+      'allowKeys: gone (marked, short or gone: remove it)',
+    ])
+  })
+
+  it('refuses a file without messages rather than passing', () => {
+    expect(() => unmarkedHeadings({ file: join(project({ 'zh-TW.json': '{}' }), 'zh-TW.json') })).toThrow('No messages')
   })
 })
 
