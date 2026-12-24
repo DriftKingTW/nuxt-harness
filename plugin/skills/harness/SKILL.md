@@ -10,7 +10,8 @@ of the owner's Nuxt apps use. This plugin adds hooks (lint on edit; no `gh pr cr
 without a passing local e2e run on the pushed head; workflow-mode reminders) and this guide. The plugin
 follows the repo's main branch, while an app pins a release tag: for the API, read the installed
 version's `node_modules/@driftkingtw/nuxt-harness/README.md`, not memory. The `ui` skill (plugin
-`ui-design`, same marketplace) has the rules for designing screens and UI copy. Also ask, when a mistake or idea comes up in any app:
+`ui-design` from the `DriftKingTW/ui-styles` marketplace) has the rules for designing screens and
+UI copy. Also ask, when a mistake or idea comes up in any app:
 should this become a shared guardrail? (See "Add a guardrail".)
 
 ## Adopt it in an app
@@ -43,7 +44,7 @@ should this become a shared guardrail? (See "Add a guardrail".)
      `expectClean(reducedMotionReset())` once `main.css` defines motion tokens, radius tokens and
      its `<Transition>` classes (existing literals go in `allowClasses` with a reason, or get fixed).
      `expectClean(ciBudget())` for `.github/workflows`. `expectClean(longCopy({ allowKeys: [...] }))`
-     keeps UI strings short (the `ui` skill); strings already longer go in `allowKeys` until their
+     keeps UI strings short (the `ui-design:ui` skill); strings already longer go in `allowKeys` until their
      screen is reworked (cut what need not exist, then shorten the rest).
      `expectClean(conversationalCopy({ allowKeys: [...] }))` keeps zh-TW copy in app terms rather
      than speech; keys that speak on purpose (the app's `AGENTS.md` says its voice is casual) go in
@@ -57,8 +58,9 @@ should this become a shared guardrail? (See "Add a guardrail".)
      the change in an ADR.
    - `scripts/check.sh`: `yarn nuxt-harness check-adrs` replaces `scripts/check-adrs.ts` and its test.
    - Claude Code: `claude plugin marketplace add DriftKingTW/nuxt-harness --scope project`, then
-     `claude plugin install nuxt-harness@nuxt-harness --scope project` and
-     `claude plugin install ui-design@nuxt-harness --scope project`; commit the
+     `claude plugin install nuxt-harness@nuxt-harness --scope project`, and for the design rules
+     `claude plugin marketplace add DriftKingTW/ui-styles --scope project` and
+     `claude plugin install ui-design@ui-styles --scope project`; commit the
      `.claude/settings.json` they write, and delete `.claude/hooks/lint-edited-file.sh` and its hook entry.
 4. Ask the owner which workflow modes to turn on, and put the answer in the `env` of
    `.claude/settings.json` (tracked, so every worktree has it), e.g. `"HARNESS_MODES": "preview"`:
