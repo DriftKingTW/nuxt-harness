@@ -186,6 +186,7 @@ Guardrails one app uses stay in that app until a second one needs them. So far:
 - no user-facing literals in `<script>` (`label`, `title`, …); every `t('key')` the app uses exists
 - native controls styled in `main.css`
 - typecheck coverage of top-level folders, no machine-specific paths in source files
+- a locale message that is a copy of English; form fields squeezed under 64px in a flex row
 
 ## Develop
 
