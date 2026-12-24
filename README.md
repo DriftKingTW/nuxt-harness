@@ -17,7 +17,8 @@ A personal toolkit, shared in case it is useful. No support is offered.
 | `nuxt-harness check-adrs` | Validates `docs/decisions` (MADR-lite ADRs indexed in `README.md`) and that every dependency in `package.json` is named in one |
 | `nuxt-harness e2e` | Runs the app's `e2e` script for the pushed, clean HEAD (one run at a time per repository, since worktrees share a local database) and sets the commit status `e2e (local)` to the result. Takes no arguments: a filtered run must not mark a commit as passed |
 | `nuxt-harness require-local-e2e --sha <commit>` | For CI: fails unless the commit has a passing `e2e (local)` status, and says how to get one |
-| Claude Code plugin `nuxt-harness` | Hooks: ESLint `--fix` on each edited file; no `gh pr create` (or `gh pr ready` for a draft) until the pushed head has a passing `e2e (local)` status (docs-only PRs excepted; apps on a package without `nuxt-harness e2e` get the older check against the last local `yarn e2e`); no commit statuses written by hand; edits to tracked files in the main checkout in worktree mode; workflow modes (below). The `harness` skill: adopt, upgrade, add a guardrail, with an `AGENTS.md` template. The `ui` skill: screens explain themselves with layout, components and icons; text is the last resort, in standard app terms; layouts fit the space a component opens in |
+| Claude Code plugin `nuxt-harness` | Hooks: ESLint `--fix` on each edited file; no `gh pr create` (or `gh pr ready` for a draft) until the pushed head has a passing `e2e (local)` status (docs-only PRs excepted; apps on a package without `nuxt-harness e2e` get the older check against the last local `yarn e2e`); no commit statuses written by hand; edits to tracked files in the main checkout in worktree mode; workflow modes (below). The `harness` skill: adopt, upgrade, add a guardrail, with an `AGENTS.md` template |
+| Claude Code plugin `ui-design` | The `ui` skill: screens explain themselves with layout, components and icons; text is the last resort, in standard app terms; layouts fit the space a component opens in. No hooks, so it also serves apps without this package |
 
 ## Install
 
@@ -94,7 +95,11 @@ Claude Code plugin, registered for everyone who works in the app:
 ```sh
 claude plugin marketplace add DriftKingTW/nuxt-harness --scope project
 claude plugin install nuxt-harness@nuxt-harness --scope project
+claude plugin install ui-design@nuxt-harness --scope project
 ```
+
+`ui-design` alone also suits a web app without this package (plain Vue, another build tool), or
+every project at once with `--scope user`.
 
 ## Workflow modes
 
@@ -181,6 +186,7 @@ Guardrails one app uses stay in that app until a second one needs them. So far:
 - no user-facing literals in `<script>` (`label`, `title`, …); every `t('key')` the app uses exists
 - native controls styled in `main.css`
 - typecheck coverage of top-level folders, no machine-specific paths in source files
+- a locale message that is a copy of English; form fields squeezed under 64px in a flex row
 
 ## Develop
 
