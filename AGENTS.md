@@ -17,8 +17,9 @@ Yarn 4, pinned in `.yarn/releases`. TypeScript 5.9 (the apps pin it too).
 ```
 src/            one file per package entry (eslint, playwright, vitest, nuxt) + adrs.ts, local-e2e.ts, cli.ts
 test/           Vitest tests for src/
-plugin/         the Claude Code plugin: hooks/ (lint on edit, e2e gate, workflow modes, worktree guard),
-                skills/harness/ (SKILL.md, AGENTS.template.md) and skills/ui/ (designing screens and copy)
+plugin/         the Claude Code plugin nuxt-harness: hooks/ (lint on edit, e2e gate, workflow modes, worktree
+                guard) and skills/harness/ (SKILL.md, AGENTS.template.md)
+ui-plugin/      the plugin ui-design: skills/ui/ (designing screens and copy), no hooks, for any web app
 .claude-plugin/ the marketplace that lists plugin/
 ```
 
@@ -49,4 +50,4 @@ Format: `type(scope): subject`. Allowed scopes; omit the scope when a change spa
 | `nuxt` | `src/nuxt.ts` module |
 | `adrs` | `src/adrs.ts` and the CLI |
 | `e2e` | `src/local-e2e.ts` (local e2e and its commit status) |
-| `plugin` | `plugin/` hooks and skill, `.claude-plugin/` |
+| `plugin` | `plugin/` and `ui-plugin/` hooks and skills, `.claude-plugin/` |

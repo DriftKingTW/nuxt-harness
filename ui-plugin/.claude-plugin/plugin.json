@@ -1,0 +1,9 @@
+{
+  "name": "ui-design",
+  "description": "A skill for designing screens and UI copy in the owner's web apps (Nuxt or plain Vue): layout, components and icons explain, text is the last resort; layouts fit their space and look balanced in every language",
+  "author": {
+    "name": "DriftKingTW"
+  },
+  "repository": "https://github.com/DriftKingTW/nuxt-harness",
+  "license": "MIT"
+}
